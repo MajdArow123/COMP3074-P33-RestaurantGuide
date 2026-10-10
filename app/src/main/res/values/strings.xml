@@ -1,3 +1,74 @@
 <resources>
-    <string name="app_name">PantryPal</string>
+    <string name="app_name">Restaurant Guide</string>
+    <string name="tagline">Your personal list of favourite places to eat</string>
+
+    <!-- Screen titles -->
+    <string name="title_restaurants">My Restaurants</string>
+    <string name="title_details">Restaurant</string>
+    <string name="title_add_restaurant">Add Restaurant</string>
+    <string name="title_edit_restaurant">Edit Restaurant</string>
+    <string name="title_map">Map</string>
+    <string name="title_about">About</string>
+
+    <!-- List -->
+    <string name="search_hint">Search by name or tag</string>
+    <string name="empty_list">No restaurants match your search.</string>
+    <string name="add_restaurant">Add restaurant</string>
+
+    <!-- Details -->
+    <string name="address">Address</string>
+    <string name="phones">Phone</string>
+    <string name="description">Description</string>
+    <string name="your_rating">Your rating</string>
+    <string name="tap_for_full_map">Tap for full map</string>
+    <string name="directions">Directions</string>
+    <string name="full_map">Map</string>
+    <string name="share">Share</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_title">Delete restaurant?</string>
+    <string name="delete_message">%1$s will be removed from your list.</string>
+    <string name="restaurant_deleted">Restaurant deleted</string>
+    <string name="rating_updated">Rating updated to %.1f</string>
+
+    <!-- Add / Edit -->
+    <string name="name">Name</string>
+    <string name="format">Format</string>
+    <string name="phone_number">Phone number</string>
+    <string name="add_another_phone">Add another phone</string>
+    <string name="tags">Tags</string>
+    <string name="tags_hint">Tap a tag to select it, or create a new one</string>
+    <string name="new_tag">New tag</string>
+    <string name="add">Add</string>
+    <string name="rating">Rating</string>
+    <string name="save">Save</string>
+    <string name="error_name_required">Name is required</string>
+    <string name="error_address_required">Address is required</string>
+    <string name="error_phone_invalid">Enter a valid phone number</string>
+    <string name="restaurant_saved">Restaurant saved</string>
+    <string name="address_formatted">Address formatted</string>
+
+    <!-- Map -->
+    <string name="map_placeholder_note">Map preview — Google Maps is added in the Functional Prototype</string>
+    <string name="distance_placeholder">Distance: shown when location is on</string>
+    <string name="get_directions">Get Directions</string>
+    <string name="my_location">My location</string>
+    <string name="location_coming_soon">Current location will be available in the next milestone</string>
+
+    <!-- Share -->
+    <string name="share_subject">Restaurant recommendation: %1$s</string>
+    <string name="share_rating">Rating: %.1f / 5</string>
+    <string name="share_with">Share restaurant via</string>
+    <string name="no_app_found">No app found to complete this action</string>
+
+    <!-- About -->
+    <string name="version">Version 0.1 · UI Prototype</string>
+    <string name="about_description">Restaurant Guide lets you save the restaurants you like, rate them, tag them, find them on a map, get directions and share them with friends.</string>
+    <string name="team_title">Team · Group P 33</string>
+    <string name="team_member_1">Mjd Arow</string>
+    <string name="team_member_2">Sami</string>
+    <string name="team_member_3">Amran</string>
+    <string name="course_title">Course</string>
+    <string name="course_info">COMP3074 · Mobile Application Development I\nGeorge Brown Polytechnic · Fall 2026</string>
 </resources>

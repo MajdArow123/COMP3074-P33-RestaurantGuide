@@ -1,0 +1,175 @@
+package ca.gbc.restaurantguide.ui.edit
+
+import android.os.Bundle
+import android.util.Patterns
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.RatingBar
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.children
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import ca.gbc.restaurantguide.R
+import ca.gbc.restaurantguide.data.RestaurantRepository
+import ca.gbc.restaurantguide.model.Restaurant
+import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
+import ca.gbc.restaurantguide.util.NO_RESTAURANT
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+
+/** Form to create a new restaurant or edit an existing one. */
+class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant) {
+
+    private var restaurantId: Long = NO_RESTAURANT
+    private val isEditing get() = restaurantId != NO_RESTAURANT
+
+    private lateinit var nameLayout: TextInputLayout
+    private lateinit var nameInput: TextInputEditText
+    private lateinit var addressLayout: TextInputLayout
+    private lateinit var addressInput: TextInputEditText
+    private lateinit var phonesContainer: LinearLayout
+    private lateinit var tagGroup: ChipGroup
+    private lateinit var newTagInput: TextInputEditText
+    private lateinit var ratingBar: RatingBar
+    private lateinit var descriptionInput: TextInputEditText
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        restaurantId = arguments?.getLong(ARG_RESTAURANT_ID, NO_RESTAURANT) ?: NO_RESTAURANT
+
+        nameLayout = view.findViewById(R.id.layout_name)
+        nameInput = view.findViewById(R.id.input_name)
+        addressLayout = view.findViewById(R.id.layout_address)
+        addressInput = view.findViewById(R.id.input_address)
+        phonesContainer = view.findViewById(R.id.container_phones)
+        tagGroup = view.findViewById(R.id.chip_group_tags)
+        newTagInput = view.findViewById(R.id.input_new_tag)
+        ratingBar = view.findViewById(R.id.rating_bar)
+        descriptionInput = view.findViewById(R.id.input_description)
+
+        (requireActivity() as AppCompatActivity).supportActionBar?.title =
+            getString(if (isEditing) R.string.title_edit_restaurant else R.string.title_add_restaurant)
+
+        val existing = if (isEditing) RestaurantRepository.getById(restaurantId) else null
+        fillForm(existing)
+
+        view.findViewById<MaterialButton>(R.id.button_format_address).setOnClickListener { formatAddress() }
+        view.findViewById<MaterialButton>(R.id.button_add_phone).setOnClickListener { addPhoneField("") }
+        view.findViewById<MaterialButton>(R.id.button_add_tag).setOnClickListener { addNewTag() }
+        view.findViewById<MaterialButton>(R.id.button_save).setOnClickListener { save() }
+    }
+
+    private fun fillForm(restaurant: Restaurant?) {
+        nameInput.setText(restaurant?.name.orEmpty())
+        addressInput.setText(restaurant?.address.orEmpty())
+        descriptionInput.setText(restaurant?.description.orEmpty())
+        ratingBar.rating = restaurant?.rating ?: 0f
+
+        phonesContainer.removeAllViews()
+        val phones = restaurant?.phones.orEmpty()
+        if (phones.isEmpty()) addPhoneField("") else phones.forEach { addPhoneField(it) }
+
+        // Show every known tag; check the ones this restaurant already has
+        tagGroup.removeAllViews()
+        val selected = restaurant?.tags.orEmpty()
+        for (tag in RestaurantRepository.allTags()) {
+            addTagChip(tag, checked = selected.any { it.equals(tag, ignoreCase = true) })
+        }
+    }
+
+    private fun addPhoneField(value: String) {
+        val field = layoutInflater.inflate(R.layout.item_phone_input, phonesContainer, false)
+        field.findViewById<TextInputEditText>(R.id.input_phone).setText(value)
+        phonesContainer.addView(field)
+    }
+
+    private fun addTagChip(tag: String, checked: Boolean) {
+        val chip = layoutInflater.inflate(R.layout.chip_filter, tagGroup, false) as Chip
+        chip.id = View.generateViewId()
+        chip.text = tag
+        chip.isChecked = checked
+        tagGroup.addView(chip)
+    }
+
+    private fun addNewTag() {
+        val tag = newTagInput.text?.toString()?.trim().orEmpty()
+        if (tag.isEmpty()) return
+        val existing = tagGroup.children.filterIsInstance<Chip>()
+            .firstOrNull { it.text.toString().equals(tag, ignoreCase = true) }
+        if (existing != null) existing.isChecked = true else addTagChip(tag, checked = true)
+        newTagInput.text = null
+    }
+
+    /** Prototype version: tidies spacing and capitalisation. Geocoder formatting comes later. */
+    private fun formatAddress() {
+        val raw = addressInput.text?.toString().orEmpty()
+        if (raw.isBlank()) {
+            addressLayout.error = getString(R.string.error_address_required)
+            return
+        }
+        val formatted = raw.trim()
+            .split(Regex("\\s+"))
+            .joinToString(" ") { word ->
+                if (word == word.uppercase()) word else word.replaceFirstChar { it.titlecase() }
+            }
+        addressInput.setText(formatted)
+        addressLayout.error = null
+        Toast.makeText(requireContext(), R.string.address_formatted, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun save() {
+        val name = nameInput.text?.toString()?.trim().orEmpty()
+        val address = addressInput.text?.toString()?.trim().orEmpty()
+        var valid = true
+
+        nameLayout.error = null
+        addressLayout.error = null
+        if (name.isEmpty()) {
+            nameLayout.error = getString(R.string.error_name_required)
+            valid = false
+        }
+        if (address.isEmpty()) {
+            addressLayout.error = getString(R.string.error_address_required)
+            valid = false
+        }
+
+        val phones = mutableListOf<String>()
+        for (row in phonesContainer.children) {
+            val layout = row.findViewById<TextInputLayout>(R.id.layout_phone)
+            val phone = row.findViewById<TextInputEditText>(R.id.input_phone).text?.toString()?.trim().orEmpty()
+            layout.error = null
+            if (phone.isEmpty()) continue
+            if (!Patterns.PHONE.matcher(phone).matches()) {
+                layout.error = getString(R.string.error_phone_invalid)
+                valid = false
+            } else {
+                phones.add(phone)
+            }
+        }
+
+        if (!valid) return
+
+        val tags = tagGroup.children.filterIsInstance<Chip>()
+            .filter { it.isChecked }
+            .map { it.text.toString() }
+            .toList()
+
+        RestaurantRepository.save(
+            Restaurant(
+                id = if (isEditing) restaurantId else 0L,
+                name = name,
+                address = address,
+                phones = phones,
+                description = descriptionInput.text?.toString()?.trim().orEmpty(),
+                tags = tags,
+                rating = ratingBar.rating
+            )
+        )
+        Toast.makeText(requireContext(), R.string.restaurant_saved, Toast.LENGTH_SHORT).show()
+        findNavController().navigateUp()
+    }
+}

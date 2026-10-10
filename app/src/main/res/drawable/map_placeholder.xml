@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple drawn "map" used until the Google Maps SDK is added -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="240dp"
+    android:viewportWidth="360"
+    android:viewportHeight="240">
+    <path android:fillColor="#ECF1E7" android:pathData="M0,0h360v240h-360z" />
+    <path android:fillColor="#C5E1A5" android:pathData="M18,14h96v74h-96z" />
+    <path android:fillColor="#C5E1A5" android:pathData="M196,150h40v60h-40z" />
+    <path android:fillColor="#B3D9F2" android:pathData="M262,148C292,136 322,170 360,158L360,240L236,240C246,212 236,168 262,148z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:pathData="M0,46L360,64" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:pathData="M266,0L244,240" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:pathData="M60,120L80,240" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="10" android:pathData="M0,124L360,112" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="10" android:pathData="M150,0L172,240" />
+    <path android:strokeColor="#FFE082" android:strokeWidth="5" android:pathData="M0,196L360,184" />
+</vector>
