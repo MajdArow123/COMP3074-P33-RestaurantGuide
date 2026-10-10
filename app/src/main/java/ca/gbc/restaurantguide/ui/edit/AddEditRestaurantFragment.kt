@@ -56,6 +56,7 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
 
         val existing = if (isEditing) RestaurantRepository.getById(restaurantId) else null
         fillForm(existing)
+        savedInstanceState?.let { restoreDynamicFields(it) }
 
         view.findViewById<MaterialButton>(R.id.button_format_address).setOnClickListener { formatAddress() }
         view.findViewById<MaterialButton>(R.id.button_add_phone).setOnClickListener { addPhoneField("") }
@@ -83,16 +84,48 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
 
     private fun addPhoneField(value: String) {
         val field = layoutInflater.inflate(R.layout.item_phone_input, phonesContainer, false)
-        field.findViewById<TextInputEditText>(R.id.input_phone).setText(value)
+        val input = field.findViewById<TextInputEditText>(R.id.input_phone)
+        // Every phone row has the same view ids, so Android's automatic state restore would
+        // copy one number into all rows after a rotation. We save the phones ourselves
+        // in onSaveInstanceState() instead.
+        field.isSaveEnabled = false
+        input.isSaveEnabled = false
+        input.setText(value)
         phonesContainer.addView(field)
     }
 
     private fun addTagChip(tag: String, checked: Boolean) {
         val chip = layoutInflater.inflate(R.layout.chip_filter, tagGroup, false) as Chip
         chip.id = View.generateViewId()
+        chip.isSaveEnabled = false // restored in restoreDynamicFields()
         chip.text = tag
         chip.isChecked = checked
         tagGroup.addView(chip)
+    }
+
+    /** Phone rows and tag chips are created in code, so we save and restore them ourselves. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (view == null) return
+        val phones = phonesContainer.children
+            .map { it.findViewById<TextInputEditText>(R.id.input_phone).text?.toString().orEmpty() }
+            .toList()
+        val chips = tagGroup.children.filterIsInstance<Chip>().toList()
+        outState.putStringArrayList(STATE_PHONES, ArrayList(phones))
+        outState.putStringArrayList(STATE_TAGS, ArrayList(chips.map { it.text.toString() }))
+        outState.putBooleanArray(STATE_TAGS_CHECKED, chips.map { it.isChecked }.toBooleanArray())
+    }
+
+    private fun restoreDynamicFields(state: Bundle) {
+        val phones = state.getStringArrayList(STATE_PHONES) ?: return
+        val tags = state.getStringArrayList(STATE_TAGS) ?: return
+        val checked = state.getBooleanArray(STATE_TAGS_CHECKED) ?: return
+
+        phonesContainer.removeAllViews()
+        if (phones.isEmpty()) addPhoneField("") else phones.forEach { addPhoneField(it) }
+
+        tagGroup.removeAllViews()
+        tags.forEachIndexed { index, tag -> addTagChip(tag, checked.getOrElse(index) { false }) }
     }
 
     private fun addNewTag() {
@@ -122,6 +155,11 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
     }
 
     private fun save() {
+        // Ignore a second tap on Save that arrives after this screen has already closed
+        // (it used to add the same restaurant twice).
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.addEditRestaurantFragment) return
+
         val name = nameInput.text?.toString()?.trim().orEmpty()
         val address = addressInput.text?.toString()?.trim().orEmpty()
         var valid = true
@@ -170,6 +208,12 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
             )
         )
         Toast.makeText(requireContext(), R.string.restaurant_saved, Toast.LENGTH_SHORT).show()
-        findNavController().navigateUp()
+        navController.navigateUp()
+    }
+
+    companion object {
+        private const val STATE_PHONES = "phones"
+        private const val STATE_TAGS = "tags"
+        private const val STATE_TAGS_CHECKED = "tagsChecked"
     }
 }

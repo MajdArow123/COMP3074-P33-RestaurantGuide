@@ -41,6 +41,32 @@ app/src/main/res/navigation/nav_graph.xml   all screens and actions
 - [ ] Video: design + purpose of the app (see script below)
 - [ ] aud.pdf (AI Usage Declaration) attached
 
+## Testing checklist (Amran)
+
+Tested on a Pixel 8 emulator (API 35) on Oct 10, 2026.
+
+- [x] Splash opens the list after ~2 s (also after pressing Home during the splash and coming back)
+- [x] List: search by name and by tag, tag chip filter, empty message when nothing matches
+- [x] List: fast double tap on a card and on + does not crash
+- [x] Details: change rating, tap phone (dialer), Directions, Map, Share
+- [x] Details: Edit and Delete (Cancel and Delete)
+- [x] Add: Save with empty fields shows "Name is required" / "Address is required"
+- [x] Add: invalid phone (letters) shows an error; valid restaurant saves and appears in the list once
+- [x] Add / Edit: rotate the screen with two phone numbers and a new tag, nothing is lost
+- [x] Map: placeholder, my-location message, Get Directions
+- [x] About: team and course info
+
+### Bugs found and fixed during testing
+
+| Screen | Problem | Fix |
+|---|---|---|
+| List, Details | Fast double tap on a card, +, About, Edit or Map crashed with "Navigation action cannot be found from the current destination" | `util/SafeNavigation.kt` (`navigateSafely`) only navigates from the screen that owns the action |
+| Splash | Leaving the app during the splash left it stuck on the splash screen | Timer runs only while the splash is visible (`repeatOnLifecycle`) |
+| Add / Edit | After rotating, every phone field showed the same number, and extra phone rows and new tags were lost | Phone rows and tag chips are saved and restored in `onSaveInstanceState` |
+| Add / Edit | Double tap on Save added the same restaurant twice | Second tap is ignored once the screen has closed |
+| Details | Double tap on Delete opened two dialogs; the second one crashed after the screen closed | Only one delete dialog at a time, closed with the screen |
+| List | Selected tag chip was lost on rotation | Selected tag saved in `onSaveInstanceState` |
+
 ## Video script (~3–4 min, everyone speaks)
 
 1. **Purpose (Mjd):** who the app is for, the problem it solves.

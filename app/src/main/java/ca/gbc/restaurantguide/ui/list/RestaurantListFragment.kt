@@ -11,13 +11,13 @@ import androidx.core.view.MenuProvider
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
-import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ca.gbc.restaurantguide.R
 import ca.gbc.restaurantguide.data.RestaurantRepository
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
+import ca.gbc.restaurantguide.util.navigateSafely
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -34,6 +34,8 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Keep the selected tag chip after a screen rotation (the search text is kept already)
+        savedInstanceState?.getString(STATE_SELECTED_TAG)?.let { selectedTag = it }
 
         searchInput = view.findViewById(R.id.search_input)
         tagChips = view.findViewById(R.id.chip_group_tags)
@@ -42,7 +44,7 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
         val fab = view.findViewById<FloatingActionButton>(R.id.fab_add)
 
         adapter = RestaurantAdapter { restaurant ->
-            findNavController().navigate(
+            navigateSafely(
                 R.id.action_list_to_details,
                 bundleOf(ARG_RESTAURANT_ID to restaurant.id)
             )
@@ -53,7 +55,7 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
         searchInput.doAfterTextChanged { refreshList() }
 
         fab.setOnClickListener {
-            findNavController().navigate(
+            navigateSafely(
                 R.id.action_list_to_addEdit,
                 bundleOf(ARG_RESTAURANT_ID to NO_RESTAURANT)
             )
@@ -66,7 +68,7 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
 
             override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
                 if (menuItem.itemId == R.id.action_about) {
-                    findNavController().navigate(R.id.action_list_to_about)
+                    navigateSafely(R.id.action_list_to_about)
                     return true
                 }
                 return false
@@ -79,6 +81,11 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
         // Data may have changed on another screen (add / edit / delete)
         buildTagChips()
         refreshList()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_SELECTED_TAG, selectedTag)
     }
 
     private fun buildTagChips() {
@@ -110,5 +117,9 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
         val results = RestaurantRepository.search(searchInput.text?.toString().orEmpty(), selectedTag)
         adapter.submit(results)
         emptyText.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    companion object {
+        private const val STATE_SELECTED_TAG = "selectedTag"
     }
 }

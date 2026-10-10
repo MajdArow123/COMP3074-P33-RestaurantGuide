@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.RatingBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
@@ -21,6 +22,7 @@ import ca.gbc.restaurantguide.model.Restaurant
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
 import ca.gbc.restaurantguide.util.RestaurantIntents
+import ca.gbc.restaurantguide.util.navigateSafely
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -30,6 +32,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details) {
 
     private var restaurantId: Long = NO_RESTAURANT
+    private var deleteDialog: AlertDialog? = null
 
     private lateinit var nameText: TextView
     private lateinit var ratingBar: RatingBar
@@ -75,7 +78,7 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
 
             override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
                 R.id.action_edit -> {
-                    findNavController().navigate(
+                    navigateSafely(
                         R.id.action_details_to_addEdit,
                         bundleOf(ARG_RESTAURANT_ID to restaurantId)
                     )
@@ -133,15 +136,18 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
     }
 
     private fun openFullMap() {
-        findNavController().navigate(
+        navigateSafely(
             R.id.action_details_to_map,
             bundleOf(ARG_RESTAURANT_ID to restaurantId)
         )
     }
 
     private fun confirmDelete() {
+        // A double tap on Delete must not open two dialogs: the second one would still be
+        // open after this screen closes, and its Delete button would crash the app.
+        if (deleteDialog?.isShowing == true) return
         val restaurant = current() ?: return
-        MaterialAlertDialogBuilder(requireContext())
+        deleteDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_title)
             .setMessage(getString(R.string.delete_message, restaurant.name))
             .setNegativeButton(R.string.cancel, null)
@@ -151,5 +157,12 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
                 findNavController().popBackStack()
             }
             .show()
+    }
+
+    override fun onDestroyView() {
+        // Close the dialog with the screen (e.g. on rotation) so it does not leak
+        deleteDialog?.dismiss()
+        deleteDialog = null
+        super.onDestroyView()
     }
 }
