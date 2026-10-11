@@ -11,40 +11,34 @@ object RestaurantRepository {
 
     private val restaurants = mutableListOf(
         Restaurant(
-            id = 1, name = "Sakura Sushi Bar", address = "401 Spadina Ave, Toronto, ON",
-            phones = listOf("416-555-0141"),
-            description = "Fresh sushi and ramen. Try the salmon aburi roll.",
-            tags = listOf("Japanese", "Sushi"), rating = 4.5f
+            id = 1, name = "Sansotei Ramen", address = "179 Dundas St W, Toronto, ON M5G 1C7",
+            phones = listOf("647-748-3833"),
+            description = "Ramen restaurant on Dundas Street West, downtown Toronto.",
+            tags = listOf("Japanese", "Ramen"), rating = 4.5f
         ),
         Restaurant(
-            id = 2, name = "Nonna's Trattoria", address = "88 College St, Toronto, ON",
-            phones = listOf("416-555-0177", "416-555-0178"),
-            description = "Homemade pasta, cozy place for dinner with family.",
-            tags = listOf("Italian", "Pasta"), rating = 4f
+            id = 2, name = "Ramen Isshin", address = "421 College St, Toronto, ON M5T 1T1",
+            phones = listOf("416-367-4013"),
+            description = "Ramen restaurant on College Street, near Kensington Market.",
+            tags = listOf("Japanese", "Ramen"), rating = 4f
         ),
         Restaurant(
-            id = 3, name = "Shawarma Corner", address = "250 Yonge St, Toronto, ON",
-            phones = listOf("647-555-0102"),
-            description = "Quick and cheap lunch near campus. Big portions.",
-            tags = listOf("Middle Eastern", "Takeout"), rating = 4.5f
+            id = 3, name = "Shawarma Wrap & Roll", address = "519 Yonge St, Toronto, ON M4Y 1Y3",
+            phones = listOf("416-929-9727"),
+            description = "Shawarma wraps and rolls on Yonge Street.",
+            tags = listOf("Middle Eastern", "Takeout"), rating = 4f
         ),
         Restaurant(
-            id = 4, name = "Maple Leaf Diner", address = "12 Front St E, Toronto, ON",
-            phones = listOf("416-555-0199"),
-            description = "Classic breakfast all day.",
-            tags = listOf("Breakfast", "Canadian"), rating = 3.5f
+            id = 4, name = "Mars Uptown Diner", address = "2363 Yonge St, Toronto, ON M4P 2C8",
+            phones = listOf("416-322-7111"),
+            description = "Diner on Yonge Street in Toronto's Uptown area.",
+            tags = listOf("Diner", "Canadian"), rating = 3.5f
         ),
         Restaurant(
-            id = 5, name = "Green Bowl Café", address = "300 Bloor St W, Toronto, ON",
-            phones = emptyList(),
-            description = "Healthy bowls, smoothies and good coffee.",
-            tags = listOf("Vegan", "Café"), rating = 4f
-        ),
-        Restaurant(
-            id = 6, name = "Spice Route Kitchen", address = "1500 Gerrard St E, Toronto, ON",
-            phones = listOf("416-555-0123"),
-            description = "Spicy curries and fresh naan.",
-            tags = listOf("Indian", "Takeout"), rating = 3f
+            id = 5, name = "Regency Restaurant", address = "1423 Gerrard St E, Toronto, ON M4L 1Z7",
+            phones = listOf("416-778-7366"),
+            description = "Restaurant on Gerrard Street East in the Gerrard India Bazaar area.",
+            tags = listOf("Indian", "Restaurant"), rating = 3.5f
         )
     )
 

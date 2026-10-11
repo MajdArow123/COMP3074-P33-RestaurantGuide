@@ -66,9 +66,9 @@
     <string name="version">Version 0.1 · UI Prototype</string>
     <string name="about_description">Restaurant Guide lets you save the restaurants you like, rate them, tag them, find them on a map, get directions and share them with friends.</string>
     <string name="team_title">Team · Group P 33</string>
-    <string name="team_member_1">Mjd Arow</string>
-    <string name="team_member_2">Sami</string>
-    <string name="team_member_3">Amran</string>
+    <string name="team_member_1">Majd Arow</string>
+    <string name="team_member_2">Sami Al-Sadi</string>
+    <string name="team_member_3">Amran Hawaga</string>
     <string name="course_title">Course</string>
     <string name="course_info">COMP3074 · Mobile Application Development I\nGeorge Brown Polytechnic · Fall 2026</string>
 </resources>
