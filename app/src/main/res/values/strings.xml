@@ -47,6 +47,7 @@
     <string name="error_address_required">Address is required</string>
     <string name="error_phone_invalid">Enter a valid phone number</string>
     <string name="restaurant_saved">Restaurant saved</string>
+    <string name="error_save_failed">Could not save the restaurant. Please try again.</string>
     <string name="address_formatted">Address formatted</string>
 
     <!-- Map -->

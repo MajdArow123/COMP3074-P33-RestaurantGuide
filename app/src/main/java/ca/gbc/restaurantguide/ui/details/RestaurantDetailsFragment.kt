@@ -14,10 +14,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import ca.gbc.restaurantguide.R
-import ca.gbc.restaurantguide.data.RestaurantRepository
 import ca.gbc.restaurantguide.model.Restaurant
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
@@ -27,11 +29,16 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 /** Shows all information about one restaurant plus its actions. */
 class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details) {
 
+    private val viewModel: RestaurantDetailsViewModel by viewModels { RestaurantDetailsViewModel.Factory }
+
     private var restaurantId: Long = NO_RESTAURANT
+    /** Latest copy from the database; null until it has loaded. */
+    private var current: Restaurant? = null
     private var deleteDialog: AlertDialog? = null
 
     private lateinit var nameText: TextView
@@ -57,7 +64,7 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         // The user can change the rating directly on this screen
         ratingBar.setOnRatingBarChangeListener { _, rating, fromUser ->
             if (fromUser) {
-                RestaurantRepository.updateRating(restaurantId, rating)
+                viewModel.setRating(rating)
                 Toast.makeText(requireContext(), getString(R.string.rating_updated, rating), Toast.LENGTH_SHORT).show()
             }
         }
@@ -65,10 +72,10 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         view.findViewById<View>(R.id.map_preview).setOnClickListener { openFullMap() }
         view.findViewById<MaterialButton>(R.id.button_full_map).setOnClickListener { openFullMap() }
         view.findViewById<MaterialButton>(R.id.button_directions).setOnClickListener {
-            current()?.let { RestaurantIntents.directions(requireContext(), it.address) }
+            current?.let { RestaurantIntents.directions(requireContext(), it.address) }
         }
         view.findViewById<MaterialButton>(R.id.button_share).setOnClickListener {
-            current()?.let { RestaurantIntents.share(requireContext(), it) }
+            current?.let { RestaurantIntents.share(requireContext(), it) }
         }
 
         requireActivity().addMenuProvider(object : MenuProvider {
@@ -91,20 +98,25 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
                 else -> false
             }
         }, viewLifecycleOwner, Lifecycle.State.RESUMED)
-    }
 
-    override fun onResume() {
-        super.onResume()
-        // Reload in case the restaurant was edited
-        val restaurant = current()
-        if (restaurant == null) {
-            findNavController().popBackStack()
-            return
+        // Re-binds automatically after an edit or a rating change
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.restaurant.collect { restaurant ->
+                    current = restaurant
+                    if (restaurant == null) closeScreen() else bind(restaurant)
+                }
+            }
         }
-        bind(restaurant)
     }
 
-    private fun current(): Restaurant? = RestaurantRepository.getById(restaurantId)
+    /** Leaves this screen once; safe to call twice (delete + the database emitting null). */
+    private fun closeScreen() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id == R.id.restaurantDetailsFragment) {
+            navController.popBackStack()
+        }
+    }
 
     private fun bind(restaurant: Restaurant) {
         (requireActivity() as AppCompatActivity).supportActionBar?.title = restaurant.name
@@ -146,15 +158,17 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         // A double tap on Delete must not open two dialogs: the second one would still be
         // open after this screen closes, and its Delete button would crash the app.
         if (deleteDialog?.isShowing == true) return
-        val restaurant = current() ?: return
+        val restaurant = current ?: return
         deleteDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_title)
             .setMessage(getString(R.string.delete_message, restaurant.name))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
-                RestaurantRepository.delete(restaurantId)
                 Toast.makeText(requireContext(), R.string.restaurant_deleted, Toast.LENGTH_SHORT).show()
-                findNavController().popBackStack()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewModel.delete()
+                    closeScreen()
+                }
             }
             .show()
     }

@@ -9,23 +9,23 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import ca.gbc.restaurantguide.R
-import ca.gbc.restaurantguide.data.RestaurantRepository
 import ca.gbc.restaurantguide.model.Restaurant
-import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
-import ca.gbc.restaurantguide.util.NO_RESTAURANT
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.launch
 
 /** Form to create a new restaurant or edit an existing one. */
 class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant) {
 
-    private var restaurantId: Long = NO_RESTAURANT
-    private val isEditing get() = restaurantId != NO_RESTAURANT
+    private val viewModel: AddEditViewModel by viewModels { AddEditViewModel.Factory }
+    private val isEditing get() = viewModel.isEditing
 
     private lateinit var nameLayout: TextInputLayout
     private lateinit var nameInput: TextInputEditText
@@ -36,10 +36,10 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
     private lateinit var newTagInput: TextInputEditText
     private lateinit var ratingBar: RatingBar
     private lateinit var descriptionInput: TextInputEditText
+    private lateinit var saveButton: MaterialButton
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        restaurantId = arguments?.getLong(ARG_RESTAURANT_ID, NO_RESTAURANT) ?: NO_RESTAURANT
 
         nameLayout = view.findViewById(R.id.layout_name)
         nameInput = view.findViewById(R.id.input_name)
@@ -50,21 +50,32 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         newTagInput = view.findViewById(R.id.input_new_tag)
         ratingBar = view.findViewById(R.id.rating_bar)
         descriptionInput = view.findViewById(R.id.input_description)
+        saveButton = view.findViewById(R.id.button_save)
 
         (requireActivity() as AppCompatActivity).supportActionBar?.title =
             getString(if (isEditing) R.string.title_edit_restaurant else R.string.title_add_restaurant)
 
-        val existing = if (isEditing) RestaurantRepository.getById(restaurantId) else null
-        fillForm(existing)
-        savedInstanceState?.let { restoreDynamicFields(it) }
+        if (savedInstanceState == null) {
+            // First time: load the restaurant and the tags from the database. Save stays
+            // disabled until the form is filled so an empty form cannot be saved by mistake.
+            saveButton.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val form = viewModel.loadForm()
+                fillForm(form.restaurant, form.allTags)
+                saveButton.isEnabled = true
+            }
+        } else {
+            // After rotation the text fields restore themselves; we restore phones and tags
+            restoreDynamicFields(savedInstanceState)
+        }
 
         view.findViewById<MaterialButton>(R.id.button_format_address).setOnClickListener { formatAddress() }
         view.findViewById<MaterialButton>(R.id.button_add_phone).setOnClickListener { addPhoneField("") }
         view.findViewById<MaterialButton>(R.id.button_add_tag).setOnClickListener { addNewTag() }
-        view.findViewById<MaterialButton>(R.id.button_save).setOnClickListener { save() }
+        saveButton.setOnClickListener { save() }
     }
 
-    private fun fillForm(restaurant: Restaurant?) {
+    private fun fillForm(restaurant: Restaurant?, allTags: List<String>) {
         nameInput.setText(restaurant?.name.orEmpty())
         addressInput.setText(restaurant?.address.orEmpty())
         descriptionInput.setText(restaurant?.description.orEmpty())
@@ -77,7 +88,7 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         // Show every known tag; check the ones this restaurant already has
         tagGroup.removeAllViews()
         val selected = restaurant?.tags.orEmpty()
-        for (tag in RestaurantRepository.allTags()) {
+        for (tag in allTags) {
             addTagChip(tag, checked = selected.any { it.equals(tag, ignoreCase = true) })
         }
     }
@@ -159,6 +170,7 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         // (it used to add the same restaurant twice).
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.addEditRestaurantFragment) return
+        if (!saveButton.isEnabled) return // a save is already running
 
         val name = nameInput.text?.toString()?.trim().orEmpty()
         val address = addressInput.text?.toString()?.trim().orEmpty()
@@ -196,9 +208,9 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
             .map { it.text.toString() }
             .toList()
 
-        RestaurantRepository.save(
-            Restaurant(
-                id = if (isEditing) restaurantId else 0L,
+        saveButton.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            val saved = viewModel.save(
                 name = name,
                 address = address,
                 phones = phones,
@@ -206,9 +218,16 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
                 tags = tags,
                 rating = ratingBar.rating
             )
-        )
-        Toast.makeText(requireContext(), R.string.restaurant_saved, Toast.LENGTH_SHORT).show()
-        navController.navigateUp()
+            if (saved) {
+                Toast.makeText(requireContext(), R.string.restaurant_saved, Toast.LENGTH_SHORT).show()
+                if (navController.currentDestination?.id == R.id.addEditRestaurantFragment) {
+                    navController.navigateUp()
+                }
+            } else {
+                Toast.makeText(requireContext(), R.string.error_save_failed, Toast.LENGTH_LONG).show()
+                saveButton.isEnabled = true
+            }
+        }
     }
 
     companion object {

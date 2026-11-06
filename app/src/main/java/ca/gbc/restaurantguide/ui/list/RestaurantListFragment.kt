@@ -10,11 +10,13 @@ import androidx.core.os.bundleOf
 import androidx.core.view.MenuProvider
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ca.gbc.restaurantguide.R
-import ca.gbc.restaurantguide.data.RestaurantRepository
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
 import ca.gbc.restaurantguide.util.navigateSafely
@@ -22,20 +24,24 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.launch
 
 /** Home screen: list of saved restaurants with search (name or tag) and tag filter chips. */
 class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
+
+    private val viewModel: RestaurantListViewModel by viewModels { RestaurantListViewModel.Factory }
 
     private lateinit var adapter: RestaurantAdapter
     private lateinit var searchInput: TextInputEditText
     private lateinit var tagChips: ChipGroup
     private lateinit var emptyText: TextView
-    private var selectedTag: String? = null
+
+    /** Tags the chips were last built from, so we only rebuild them when the tags change. */
+    private var chipTags: List<String>? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // Keep the selected tag chip after a screen rotation (the search text is kept already)
-        savedInstanceState?.getString(STATE_SELECTED_TAG)?.let { selectedTag = it }
+        chipTags = null
 
         searchInput = view.findViewById(R.id.search_input)
         tagChips = view.findViewById(R.id.chip_group_tags)
@@ -52,7 +58,7 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = adapter
 
-        searchInput.doAfterTextChanged { refreshList() }
+        searchInput.doAfterTextChanged { viewModel.setQuery(it?.toString().orEmpty()) }
 
         fab.setOnClickListener {
             navigateSafely(
@@ -74,27 +80,35 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
                 return false
             }
         }, viewLifecycleOwner, Lifecycle.State.RESUMED)
+
+        // The lists update by themselves whenever the database changes (add / edit / delete)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.tags.collect { tags ->
+                        if (tags != chipTags) buildTagChips(tags)
+                    }
+                }
+                launch {
+                    viewModel.restaurants.collect { results ->
+                        if (results == null) return@collect // still loading
+                        adapter.submit(results)
+                        emptyText.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
+                    }
+                }
+            }
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // Data may have changed on another screen (add / edit / delete)
-        buildTagChips()
-        refreshList()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(STATE_SELECTED_TAG, selectedTag)
-    }
-
-    private fun buildTagChips() {
+    private fun buildTagChips(tags: List<String>) {
+        chipTags = tags
         tagChips.setOnCheckedStateChangeListener(null)
         tagChips.removeAllViews()
 
-        val tags = RestaurantRepository.allTags()
+        // The selected tag may be gone (its last restaurant was deleted or edited)
+        val selectedTag = viewModel.selectedTag.value
         if (selectedTag != null && tags.none { it.equals(selectedTag, ignoreCase = true) }) {
-            selectedTag = null
+            viewModel.selectTag(null)
         }
 
         for (tag in tags) {
@@ -102,24 +116,13 @@ class RestaurantListFragment : Fragment(R.layout.fragment_restaurant_list) {
             chip.id = View.generateViewId()
             chip.text = tag
             tagChips.addView(chip)
-            if (tag.equals(selectedTag, ignoreCase = true)) chip.isChecked = true
+            if (tag.equals(viewModel.selectedTag.value, ignoreCase = true)) chip.isChecked = true
         }
 
         tagChips.setOnCheckedStateChangeListener { group, checkedIds ->
-            selectedTag = checkedIds.firstOrNull()?.let { id ->
-                group.findViewById<Chip>(id).text.toString()
-            }
-            refreshList()
+            viewModel.selectTag(checkedIds.firstOrNull()?.let { id ->
+                group.findViewById<Chip>(id)?.text?.toString()
+            })
         }
-    }
-
-    private fun refreshList() {
-        val results = RestaurantRepository.search(searchInput.text?.toString().orEmpty(), selectedTag)
-        adapter.submit(results)
-        emptyText.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
-    }
-
-    companion object {
-        private const val STATE_SELECTED_TAG = "selectedTag"
     }
 }

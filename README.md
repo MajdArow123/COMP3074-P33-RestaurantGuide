@@ -13,8 +13,8 @@ Android app (Kotlin, XML Views, Navigation Component). Package `ca.gbc.restauran
 | Full-Screen Map | Map placeholder, pin, my-location button, bottom card, Get Directions | Directions intent |
 | About | Logo, version, description, team, course | — |
 
-Data is in memory (`data/RestaurantRepository.kt`) and resets when the app restarts.
-Room (database) and the Google Maps SDK come in the Functional Prototype.
+Data is stored in a Room database (`data/db/`, file `restaurant_guide.db`) and survives app restarts.
+The sample restaurants are written once, on first install. The Google Maps SDK comes next.
 
 ## Run it
 
