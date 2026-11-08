@@ -1,17 +1,17 @@
-# Restaurant Guide — UI Prototype (COMP3074, Group P 33)
+# Restaurant Guide — Functional Prototype v0.2 (COMP3074, Group P 33)
 
 Android app (Kotlin, XML Views, Navigation Component). Package `ca.gbc.restaurantguide`, minSdk 26.
 
-## What this milestone includes
+## What works in this milestone (Functional Prototype)
 
-| Screen | UI | Working logic in this prototype |
-|---|---|---|
-| Splash | Logo, name, tagline, loader | Opens the list after ~2 s |
-| Restaurant List (Home) | Search bar, tag chips, restaurant cards, + button, menu → About | **Search by name or tag, filter by tag chip** (sample data) |
-| Restaurant Details | Name, editable stars, tags, address, tappable phones, description, map preview, Directions / Map / Share, Edit / Delete | Rating change, dial phone, directions intent, share sheet, delete with confirmation |
-| Add / Edit Restaurant | Name, address + Format, multiple phones, tag chips + new tag, stars, description, Save | **Validation and save** (new or edited restaurant shows in the list) |
-| Full-Screen Map | Map placeholder, pin, my-location button, bottom card, Get Directions | Directions intent |
-| About | Logo, version, description, team, course | — |
+| Screen | What works |
+|---|---|
+| Splash | Logo and name, opens the list after ~2 s |
+| Restaurant List (Home) | Restaurants from the Room database; **search by name or tag**, **filter by tag chip**; **Sort menu** (Name A–Z / Rating high → low / Newest); **swipe a card to delete with Undo**; cards show a ★ rating chip and the first phone; empty states ("No restaurants yet — tap + to add one" vs "No restaurants match your search") |
+| Restaurant Details | Editable rating (saved), tappable phones (dialer), **Google Map preview** with marker, Directions, full map; **Share → Email** (subject + all details + Google Maps link), More apps… (share sheet), Facebook, X; Edit; Delete with confirmation |
+| Add / Edit Restaurant | Name, address + **Format (Geocoder)**, multiple phones (**✕ removes a phone field**), tags (pick or create), rating, description, validation; **"Discard changes?"** when leaving with unsaved edits |
+| Full-Screen Map | Google Map with marker, **my location + distance**, Get Directions |
+| About | Version 0.2 · Functional Prototype, team, course |
 
 Data is stored in a Room database (`data/db/`, file `restaurant_guide.db`) and survives app restarts.
 The sample restaurants are written once, on first install.
@@ -58,7 +58,7 @@ app/src/main/java/ca/gbc/restaurantguide/
   MainActivity.kt                 toolbar + NavHostFragment
   model/Restaurant.kt             data class
   data/RestaurantRepository.kt    sample data, search, save, delete
-  util/RestaurantIntents.kt       dial, directions, share intents
+  util/RestaurantIntents.kt       dial, directions, email, share sheet, Facebook / X
   util/GeocodingHelper.kt         address → formatted address + latitude/longitude
   ui/splash, ui/list, ui/details, ui/edit, ui/map, ui/about
 app/src/main/res/navigation/nav_graph.xml   all screens and actions
@@ -71,7 +71,22 @@ app/src/main/res/navigation/nav_graph.xml   all screens and actions
 - [ ] Video: design + purpose of the app (see script below)
 - [ ] aud.pdf (AI Usage Declaration) attached
 
-## Testing checklist (Amran)
+## Functional Prototype testing checklist (Amran)
+
+- [ ] List: sort by Name, Rating and Newest; the choice stays after rotating
+- [ ] List: swipe a card to delete, then Undo brings it back with its phones, tags and rating
+- [ ] List: "No restaurants yet" when everything is deleted; "No restaurants match your search" for a search with no results
+- [ ] List: cards show the ★ rating chip and the first phone number
+- [ ] Details: Share → Email opens the email app with subject, details and a Google Maps link
+- [ ] Details: Share → More apps…, Facebook and X (web page opens if the app is not installed)
+- [ ] Add / Edit: ✕ removes an extra phone field (the last one is only cleared)
+- [ ] Add / Edit: Back or the toolbar arrow with unsaved changes asks "Discard changes?"; without changes it just closes
+- [ ] Rotate every screen: no crash, nothing lost in the Add / Edit form
+- [ ] Fast double taps on buttons: no crash
+- [ ] Uninstall and reinstall: the sample restaurants appear once
+- [ ] About shows Version 0.2 · Functional Prototype
+
+## UI Prototype testing checklist (Amran)
 
 Tested on a Pixel 8 emulator (API 35) on Oct 10, 2026.
 

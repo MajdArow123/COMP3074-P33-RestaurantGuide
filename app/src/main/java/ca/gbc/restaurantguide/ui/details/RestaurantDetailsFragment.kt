@@ -46,6 +46,7 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
     /** Latest copy from the database; null until it has loaded. */
     private var current: Restaurant? = null
     private var deleteDialog: AlertDialog? = null
+    private var shareDialog: AlertDialog? = null
 
     private lateinit var nameText: TextView
     private lateinit var ratingBar: RatingBar
@@ -91,7 +92,7 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
             current?.let { RestaurantIntents.directions(requireContext(), it) }
         }
         view.findViewById<MaterialButton>(R.id.button_share).setOnClickListener {
-            current?.let { RestaurantIntents.share(requireContext(), it) }
+            showShareOptions()
         }
 
         requireActivity().addMenuProvider(object : MenuProvider {
@@ -193,6 +194,36 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         )
     }
 
+    /**
+     * Share button: lets the user pick Email (required feature), the normal share sheet,
+     * or Facebook / X directly. A double tap opens only one dialog.
+     */
+    private fun showShareOptions() {
+        if (shareDialog?.isShowing == true) return
+        if (current == null) return
+        val options = arrayOf(
+            getString(R.string.share_email),
+            getString(R.string.share_more_apps),
+            getString(R.string.share_facebook),
+            getString(R.string.share_x)
+        )
+        shareDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.share_with)
+            .setItems(options) { _, which ->
+                // Use the latest copy (the rating may have changed while the dialog was open)
+                val restaurant = current ?: return@setItems
+                val context = context ?: return@setItems
+                when (which) {
+                    0 -> RestaurantIntents.email(context, restaurant)
+                    1 -> RestaurantIntents.share(context, restaurant)
+                    2 -> RestaurantIntents.shareToFacebook(context, restaurant)
+                    3 -> RestaurantIntents.shareToX(context, restaurant)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun confirmDelete() {
         // A double tap on Delete must not open two dialogs: the second one would still be
         // open after this screen closes, and its Delete button would crash the app.
@@ -253,6 +284,8 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         // Close the dialog with the screen (e.g. on rotation) so it does not leak
         deleteDialog?.dismiss()
         deleteDialog = null
+        shareDialog?.dismiss()
+        shareDialog = null
         mapView?.onDestroy()
         mapView = null
         shownPosition = null

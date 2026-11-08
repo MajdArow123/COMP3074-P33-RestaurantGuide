@@ -6,6 +6,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.RatingBar
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
 import androidx.fragment.app.Fragment
@@ -17,12 +19,17 @@ import ca.gbc.restaurantguide.model.Restaurant
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 
-/** Form to create a new restaurant or edit an existing one. */
+/**
+ * Form to create a new restaurant or edit an existing one.
+ * Extra phone fields can be removed with their ✕ button, and pressing Back with unsaved
+ * changes asks "Discard changes?" first.
+ */
 class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant) {
 
     private val viewModel: AddEditViewModel by viewModels { AddEditViewModel.Factory }
@@ -40,6 +47,7 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
     private lateinit var ratingBar: RatingBar
     private lateinit var descriptionInput: TextInputEditText
     private lateinit var saveButton: MaterialButton
+    private var discardDialog: AlertDialog? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -67,6 +75,7 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
             viewLifecycleOwner.lifecycleScope.launch {
                 val form = viewModel.loadForm()
                 fillForm(form.restaurant, form.allTags)
+                viewModel.initialSnapshot = formSnapshot()
                 saveButton.isEnabled = true
             }
         } else {
@@ -78,6 +87,69 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         view.findViewById<MaterialButton>(R.id.button_add_phone).setOnClickListener { addPhoneField("") }
         view.findViewById<MaterialButton>(R.id.button_add_tag).setOnClickListener { addNewTag() }
         saveButton.setOnClickListener { save() }
+
+        // Back button / back gesture (the toolbar arrow goes through here too, see MainActivity)
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (hasUnsavedChanges()) confirmDiscard() else leaveScreen()
+                }
+            }
+        )
+    }
+
+    /**
+     * Everything the user can change in the form, as one string. Two snapshots are equal
+     * only if nothing was changed (phones and tags in the same order, same rating, ...).
+     */
+    private fun formSnapshot(): String {
+        val phones = phonesContainer.children
+            .map { it.findViewById<TextInputEditText>(R.id.input_phone).text?.toString()?.trim().orEmpty() }
+            .filter { it.isNotEmpty() }
+            .joinToString("|")
+        val tags = tagGroup.children.filterIsInstance<Chip>()
+            .filter { it.isChecked }
+            .joinToString("|") { it.text.toString() }
+        return listOf(
+            nameInput.text?.toString()?.trim().orEmpty(),
+            addressInput.text?.toString()?.trim().orEmpty(),
+            descriptionInput.text?.toString()?.trim().orEmpty(),
+            ratingBar.rating.toString(),
+            phones,
+            tags
+        ).joinToString("\n")
+    }
+
+    private fun hasUnsavedChanges(): Boolean {
+        val initial = viewModel.initialSnapshot ?: return false // form still loading
+        return formSnapshot() != initial
+    }
+
+    private fun confirmDiscard() {
+        if (discardDialog?.isShowing == true) return // double tap on Back
+        discardDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.discard_title)
+            .setMessage(R.string.discard_message)
+            .setNegativeButton(R.string.keep_editing, null)
+            .setPositiveButton(R.string.discard) { _, _ -> leaveScreen() }
+            .show()
+    }
+
+    /** Closes the form once; ignored if this screen is no longer on top. */
+    private fun leaveScreen() {
+        if (view == null) return
+        val navController = findNavController()
+        if (navController.currentDestination?.id == R.id.addEditRestaurantFragment) {
+            navController.navigateUp()
+        }
+    }
+
+    override fun onDestroyView() {
+        // Close the dialog with the screen (e.g. on rotation) so it does not leak
+        discardDialog?.dismiss()
+        discardDialog = null
+        super.onDestroyView()
     }
 
     private fun fillForm(restaurant: Restaurant?, allTags: List<String>) {
@@ -107,6 +179,15 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         field.isSaveEnabled = false
         input.isSaveEnabled = false
         input.setText(value)
+        // ✕ button: removes this phone field, or just clears it if it is the only one left
+        (field as TextInputLayout).setEndIconOnClickListener {
+            if (phonesContainer.childCount > 1) {
+                phonesContainer.removeView(field)
+            } else {
+                input.text = null
+                field.error = null
+            }
+        }
         phonesContainer.addView(field)
     }
 

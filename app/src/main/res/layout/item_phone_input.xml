@@ -8,6 +8,9 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
     android:hint="@string/phone_number"
+    app:endIconContentDescription="@string/remove_phone"
+    app:endIconDrawable="@drawable/ic_close"
+    app:endIconMode="custom"
     app:startIconDrawable="@drawable/ic_phone">
 
     <com.google.android.material.textfield.TextInputEditText

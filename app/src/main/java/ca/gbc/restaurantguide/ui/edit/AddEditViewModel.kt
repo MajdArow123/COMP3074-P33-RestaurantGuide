@@ -33,6 +33,13 @@ class AddEditViewModel(
     /** The restaurant as it was loaded, so saving keeps fields the form does not show. */
     private var original: Restaurant? = null
 
+    /**
+     * The form's contents right after it was filled in (see the fragment's formSnapshot()).
+     * Compared with the current contents on Back to decide whether to ask "Discard changes?".
+     * Kept here so it survives rotation; null until the form has loaded.
+     */
+    var initialSnapshot: String? = null
+
     /** The last address found with the Format button, with its map position. */
     private var formatResult: GeocodeResult? = null
 

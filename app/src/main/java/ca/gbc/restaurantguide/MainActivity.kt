@@ -42,6 +42,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onSupportNavigateUp(): Boolean =
-        navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
+    /**
+     * The toolbar's back arrow behaves like the system Back button, so a screen can step in
+     * first (the Add/Edit form asks "Discard changes?" before closing).
+     */
+    override fun onSupportNavigateUp(): Boolean {
+        if (onBackPressedDispatcher.hasEnabledCallbacks()) {
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        return navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
+    }
 }
