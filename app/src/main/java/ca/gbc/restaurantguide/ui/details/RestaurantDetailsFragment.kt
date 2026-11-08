@@ -129,6 +129,10 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
 
     /** Leaves this screen once; safe to call twice (delete + the database emitting null). */
     private fun closeScreen() {
+        // The other call may already have closed the screen. The delete still finishes its
+        // code afterwards (its database write cannot be cancelled), and findNavController()
+        // would crash on a fragment that has left the screen.
+        if (!isAdded || view == null) return
         val navController = findNavController()
         if (navController.currentDestination?.id == R.id.restaurantDetailsFragment) {
             navController.popBackStack()

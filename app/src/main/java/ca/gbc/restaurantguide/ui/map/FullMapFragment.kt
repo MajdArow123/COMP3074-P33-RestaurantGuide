@@ -2,6 +2,7 @@ package ca.gbc.restaurantguide.ui.map
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.location.Location
 import android.os.Bundle
 import android.view.View
@@ -209,11 +210,16 @@ class FullMapFragment : Fragment(R.layout.fragment_full_map) {
         }
     }
 
-    /** Keeps the zoom buttons, the Google logo and the camera's centre above the bottom card. */
+    /** Keeps the zoom buttons, the Google logo and the camera's centre clear of the info card. */
     private fun updateMapPadding() {
         val map = googleMap ?: return
         val root = view ?: return
-        map.setPadding(0, 0, 0, root.height - infoCard.top)
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            // layout-land puts the card in the bottom-left corner: keep the map clear of its side
+            map.setPadding(infoCard.right, 0, 0, 0)
+        } else {
+            map.setPadding(0, 0, 0, root.height - infoCard.top)
+        }
     }
 
     private fun hasLocationPermission(): Boolean =
