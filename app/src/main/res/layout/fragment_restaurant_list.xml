@@ -60,15 +60,35 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="88dp" />
 
-            <TextView
-                android:id="@+id/text_empty"
-                android:layout_width="wrap_content"
+            <!-- Shown when there is nothing to list: icon only when the database is empty -->
+            <LinearLayout
+                android:id="@+id/empty_state"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="@string/empty_list"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="@color/text_secondary"
-                android:visibility="gone" />
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="32dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/image_empty"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:layout_marginBottom="12dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_restaurant"
+                    app:tint="@color/green_100" />
+
+                <TextView
+                    android:id="@+id/text_empty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/empty_list"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="@color/text_secondary" />
+            </LinearLayout>
         </FrameLayout>
     </LinearLayout>
 

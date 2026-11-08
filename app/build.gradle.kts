@@ -12,8 +12,8 @@ android {
         applicationId = "ca.gbc.restaurantguide"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1 (UI Prototype)"
+        versionCode = 2
+        versionName = "0.2 (Functional Prototype)"
     }
 
     buildTypes {

@@ -42,9 +42,13 @@
                 android:id="@+id/text_rating"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_rating_chip"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
-                android:textColor="@color/text_secondary" />
+                android:textColor="@color/green_900"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
@@ -65,6 +69,19 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="@color/text_secondary"
             app:drawableStartCompat="@drawable/ic_place"
+            app:drawableTint="@color/text_secondary" />
+
+        <TextView
+            android:id="@+id/text_phone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="@color/text_secondary"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_phone"
             app:drawableTint="@color/text_secondary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
