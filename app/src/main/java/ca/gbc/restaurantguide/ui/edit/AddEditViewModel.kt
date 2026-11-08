@@ -1,7 +1,9 @@
 package ca.gbc.restaurantguide.ui.edit
 
+import android.app.Application
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -9,15 +11,19 @@ import ca.gbc.restaurantguide.data.RestaurantRepository
 import ca.gbc.restaurantguide.model.Restaurant
 import ca.gbc.restaurantguide.repository
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
+import ca.gbc.restaurantguide.util.GeocodeResult
+import ca.gbc.restaurantguide.util.GeocodingHelper
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
 import kotlinx.coroutines.CancellationException
 
 /**
  * Data side of the Add/Edit form: loads the restaurant being edited (if any) and the
- * existing tags, and saves the form. Field validation stays in the fragment, because
- * it shows the errors directly on the input fields.
+ * existing tags, looks addresses up with the Geocoder, and saves the form. Field validation
+ * stays in the fragment, because it shows the errors directly on the input fields.
+ * [app] is only used to create the Geocoder.
  */
 class AddEditViewModel(
+    private val app: Application,
     private val repository: RestaurantRepository,
     val restaurantId: Long
 ) : ViewModel() {
@@ -27,6 +33,9 @@ class AddEditViewModel(
     /** The restaurant as it was loaded, so saving keeps fields the form does not show. */
     private var original: Restaurant? = null
 
+    /** The last address found with the Format button, with its map position. */
+    private var formatResult: GeocodeResult? = null
+
     /** What the form needs to fill itself in. */
     class FormData(val restaurant: Restaurant?, val allTags: List<String>)
 
@@ -34,6 +43,16 @@ class AddEditViewModel(
         val restaurant = if (isEditing) repository.getById(restaurantId) else null
         original = restaurant
         return FormData(restaurant, repository.getAllTags())
+    }
+
+    /**
+     * Format button: asks the Geocoder for the full address and remembers its coordinates
+     * for [save]. Returns null if the address was not found.
+     */
+    suspend fun formatAddress(address: String): GeocodeResult? {
+        val result = GeocodingHelper.geocode(app, address)
+        if (result != null) formatResult = result
+        return result
     }
 
     /** Returns true when saved, false if the database write failed. */
@@ -48,6 +67,7 @@ class AddEditViewModel(
         return try {
             // original is null if Android killed the app while the form was open
             val base = original ?: if (isEditing) repository.getById(restaurantId) else null
+            val location = findLocation(address, base)
             val restaurant = Restaurant(
                 id = if (isEditing) restaurantId else 0L,
                 name = name,
@@ -56,8 +76,8 @@ class AddEditViewModel(
                 description = description,
                 tags = tags,
                 rating = rating,
-                latitude = base?.latitude,
-                longitude = base?.longitude,
+                latitude = location?.latitude,
+                longitude = location?.longitude,
                 createdAt = base?.createdAt ?: 0L
             )
             repository.save(restaurant)
@@ -70,13 +90,30 @@ class AddEditViewModel(
         }
     }
 
+    /**
+     * Coordinates belong to one exact address text. They are kept only while the address is
+     * unchanged: the one found by Format, or the one saved before. If the user edited the
+     * address afterwards, they are dropped and the address is looked up once more here.
+     * Returns null if that fails too: the restaurant is then saved without a map position.
+     */
+    private suspend fun findLocation(address: String, base: Restaurant?): GeocodeResult? {
+        formatResult?.let { if (it.formattedAddress == address) return it }
+        val savedLat = base?.latitude
+        val savedLng = base?.longitude
+        if (base?.address == address && savedLat != null && savedLng != null) {
+            return GeocodeResult(address, savedLat, savedLng)
+        }
+        return GeocodingHelper.geocode(app, address)
+    }
+
     companion object {
         private const val TAG = "AddEditViewModel"
 
         val Factory = viewModelFactory {
             initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as Application
                 val id = createSavedStateHandle().get<Long>(ARG_RESTAURANT_ID) ?: NO_RESTAURANT
-                AddEditViewModel(repository, id)
+                AddEditViewModel(app, repository, id)
             }
         }
     }

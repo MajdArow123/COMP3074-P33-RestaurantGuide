@@ -9,12 +9,16 @@ import ca.gbc.restaurantguide.model.Restaurant
 import ca.gbc.restaurantguide.repository
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
+import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.flow.Flow
 
-/** Provides the restaurant shown on the full-screen map. */
+/** Provides the restaurant shown on the full-screen map, and remembers the user's position. */
 class FullMapViewModel(repository: RestaurantRepository, restaurantId: Long) : ViewModel() {
 
     val restaurant: Flow<Restaurant?> = repository.observeById(restaurantId)
+
+    /** Position found with the my-location button; kept here so it survives rotation. */
+    var myLocation: LatLng? = null
 
     companion object {
         val Factory = viewModelFactory {

@@ -60,6 +60,15 @@
                 android:text="@string/format" />
         </LinearLayout>
 
+        <!-- Runs while the Format button looks the address up (invisible keeps its space,
+             so the form does not jump when it appears) -->
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress_format"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:visibility="invisible" />
+
         <!-- Phones -->
         <LinearLayout
             android:id="@+id/container_phones"

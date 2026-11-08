@@ -7,6 +7,7 @@ import android.net.Uri
 import android.widget.Toast
 import ca.gbc.restaurantguide.R
 import ca.gbc.restaurantguide.model.Restaurant
+import java.util.Locale
 
 /** Actions handled by other apps: phone dialer, Google Maps directions, share sheet. */
 object RestaurantIntents {
@@ -16,10 +17,19 @@ object RestaurantIntents {
         startSafely(context, intent)
     }
 
-    fun directions(context: Context, address: String) {
+    /** Directions to the exact map position when it is known, otherwise to the address text. */
+    fun directions(context: Context, restaurant: Restaurant) {
+        val lat = restaurant.latitude
+        val lng = restaurant.longitude
+        // Ready to put in a URI either way. Locale.US keeps "." as the decimal separator.
+        val destination = if (lat != null && lng != null) {
+            String.format(Locale.US, "%.6f,%.6f", lat, lng)
+        } else {
+            Uri.encode(restaurant.address)
+        }
         val mapsApp = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("google.navigation:q=" + Uri.encode(address))
+            Uri.parse("google.navigation:q=$destination")
         ).setPackage("com.google.android.apps.maps")
         try {
             context.startActivity(mapsApp)
@@ -27,7 +37,7 @@ object RestaurantIntents {
             // Google Maps app not installed: open directions in the browser instead
             val web = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(address))
+                Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$destination")
             )
             startSafely(context, web)
         }

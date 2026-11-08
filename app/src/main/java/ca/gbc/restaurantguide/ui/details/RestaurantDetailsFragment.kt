@@ -23,8 +23,14 @@ import ca.gbc.restaurantguide.R
 import ca.gbc.restaurantguide.model.Restaurant
 import ca.gbc.restaurantguide.util.ARG_RESTAURANT_ID
 import ca.gbc.restaurantguide.util.NO_RESTAURANT
+import ca.gbc.restaurantguide.util.RESTAURANT_ZOOM
 import ca.gbc.restaurantguide.util.RestaurantIntents
 import ca.gbc.restaurantguide.util.navigateSafely
+import ca.gbc.restaurantguide.util.toLatLng
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.MapView
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -48,6 +54,12 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
     private lateinit var phonesContainer: LinearLayout
     private lateinit var descriptionText: TextView
     private lateinit var descriptionTitle: TextView
+    private lateinit var mapPlaceholder: View
+
+    /** Small lite-mode map; null while the screen has no view (it must get our lifecycle calls). */
+    private var mapView: MapView? = null
+    /** Where the map preview points now, so a rating change does not redraw the map. */
+    private var shownPosition: LatLng? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -60,6 +72,10 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         phonesContainer = view.findViewById(R.id.container_phones)
         descriptionText = view.findViewById(R.id.text_description)
         descriptionTitle = view.findViewById(R.id.text_description_title)
+        mapPlaceholder = view.findViewById(R.id.layout_map_placeholder)
+        val mapView = view.findViewById<MapView>(R.id.map_view)
+        mapView.onCreate(savedInstanceState?.getBundle(MAP_VIEW_STATE))
+        this.mapView = mapView
 
         // The user can change the rating directly on this screen
         ratingBar.setOnRatingBarChangeListener { _, rating, fromUser ->
@@ -69,10 +85,10 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
             }
         }
 
-        view.findViewById<View>(R.id.map_preview).setOnClickListener { openFullMap() }
+        view.findViewById<View>(R.id.map_tap_target).setOnClickListener { openFullMap() }
         view.findViewById<MaterialButton>(R.id.button_full_map).setOnClickListener { openFullMap() }
         view.findViewById<MaterialButton>(R.id.button_directions).setOnClickListener {
-            current?.let { RestaurantIntents.directions(requireContext(), it.address) }
+            current?.let { RestaurantIntents.directions(requireContext(), it) }
         }
         view.findViewById<MaterialButton>(R.id.button_share).setOnClickListener {
             current?.let { RestaurantIntents.share(requireContext(), it) }
@@ -145,6 +161,29 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
         descriptionText.text = restaurant.description
         descriptionText.visibility = if (hasDescription) View.VISIBLE else View.GONE
         descriptionTitle.visibility = if (hasDescription) View.VISIBLE else View.GONE
+
+        showLocation(restaurant)
+    }
+
+    /** Map with a marker once the address has coordinates, otherwise the placeholder picture. */
+    private fun showLocation(restaurant: Restaurant) {
+        val mapView = mapView ?: return
+        val position = restaurant.toLatLng()
+        if (position == null) {
+            mapView.visibility = View.INVISIBLE
+            mapPlaceholder.visibility = View.VISIBLE
+            shownPosition = null
+            return
+        }
+        mapPlaceholder.visibility = View.GONE
+        mapView.visibility = View.VISIBLE
+        if (position == shownPosition) return
+        shownPosition = position
+        mapView.getMapAsync { map ->
+            map.clear()
+            map.addMarker(MarkerOptions().position(position).title(restaurant.name))
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(position, RESTAURANT_ZOOM))
+        }
     }
 
     private fun openFullMap() {
@@ -173,10 +212,54 @@ class RestaurantDetailsFragment : Fragment(R.layout.fragment_restaurant_details)
             .show()
     }
 
+    // A MapView needs the fragment's lifecycle calls (onCreate is called in onViewCreated)
+
+    override fun onStart() {
+        super.onStart()
+        mapView?.onStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mapView?.onResume()
+    }
+
+    override fun onPause() {
+        mapView?.onPause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        mapView?.onStop()
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // The map keeps its state in a Bundle of its own (as in Google's samples)
+        val mapView = mapView ?: return
+        val mapState = outState.getBundle(MAP_VIEW_STATE) ?: Bundle().also {
+            outState.putBundle(MAP_VIEW_STATE, it)
+        }
+        mapView.onSaveInstanceState(mapState)
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        mapView?.onLowMemory()
+    }
+
     override fun onDestroyView() {
         // Close the dialog with the screen (e.g. on rotation) so it does not leak
         deleteDialog?.dismiss()
         deleteDialog = null
+        mapView?.onDestroy()
+        mapView = null
+        shownPosition = null
         super.onDestroyView()
+    }
+
+    companion object {
+        private const val MAP_VIEW_STATE = "mapViewState"
     }
 }

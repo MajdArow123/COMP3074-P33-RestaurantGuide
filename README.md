@@ -14,13 +14,42 @@ Android app (Kotlin, XML Views, Navigation Component). Package `ca.gbc.restauran
 | About | Logo, version, description, team, course | — |
 
 Data is stored in a Room database (`data/db/`, file `restaurant_guide.db`) and survives app restarts.
-The sample restaurants are written once, on first install. The Google Maps SDK comes next.
+The sample restaurants are written once, on first install.
+
+Maps use the Google Maps SDK (small map on Details, full-screen map with the user's location and
+distance). The **Format** button uses Android's Geocoder to tidy the address and find its map
+position. The sample restaurants have no position yet: open one, tap **Edit › Format › Save**.
 
 ## Run it
 
 1. Android Studio → **File › Open** → select this `RestaurantGuide` folder.
-2. Wait for Gradle sync (accept any SDK download prompts).
-3. Run on a Pixel emulator (API 26 or newer).
+2. Add your Google Maps API key (see below). Without it the app still runs, but the maps are blank.
+3. Wait for Gradle sync (accept any SDK download prompts).
+4. Run on a Pixel emulator with Google Play (API 26 or newer).
+
+## Google Maps API key
+
+The key is **never committed**. Each of us keeps it in our own `local.properties` (git-ignored).
+The committed `local.defaults.properties` only holds the placeholder `MAPS_API_KEY=DEFAULT_API_KEY`,
+so the project builds without a key. The Secrets Gradle Plugin passes the key to `AndroidManifest.xml`.
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create or pick a project.
+2. **APIs & Services › Library** → enable **Maps SDK for Android**.
+3. **APIs & Services › Credentials › Create credentials › API key**.
+4. Restrict the key:
+   - **Application restrictions › Android apps › Add**: package `ca.gbc.restaurantguide` and your
+     debug SHA-1. Get the SHA-1 with
+     `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
+     (on Windows the keystore is `%USERPROFILE%\.android\debug.keystore`).
+     Every computer has its own debug SHA-1: add each teammate's to the same key, or use one key each.
+   - **API restrictions**: Maps SDK for Android.
+5. Paste the key into `local.properties` in the project root (next to `settings.gradle.kts`):
+   ```properties
+   MAPS_API_KEY=AIza...your key...
+   ```
+6. Sync Gradle and run the app again.
+
+The Format button (Geocoder) and the current location do not need this key.
 
 ## Project structure
 
@@ -30,6 +59,7 @@ app/src/main/java/ca/gbc/restaurantguide/
   model/Restaurant.kt             data class
   data/RestaurantRepository.kt    sample data, search, save, delete
   util/RestaurantIntents.kt       dial, directions, share intents
+  util/GeocodingHelper.kt         address → formatted address + latitude/longitude
   ui/splash, ui/list, ui/details, ui/edit, ui/map, ui/about
 app/src/main/res/navigation/nav_graph.xml   all screens and actions
 ```

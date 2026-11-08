@@ -17,6 +17,7 @@ import ca.gbc.restaurantguide.model.Restaurant
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
@@ -31,6 +32,8 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
     private lateinit var nameInput: TextInputEditText
     private lateinit var addressLayout: TextInputLayout
     private lateinit var addressInput: TextInputEditText
+    private lateinit var formatButton: MaterialButton
+    private lateinit var formatProgress: LinearProgressIndicator
     private lateinit var phonesContainer: LinearLayout
     private lateinit var tagGroup: ChipGroup
     private lateinit var newTagInput: TextInputEditText
@@ -45,6 +48,8 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         nameInput = view.findViewById(R.id.input_name)
         addressLayout = view.findViewById(R.id.layout_address)
         addressInput = view.findViewById(R.id.input_address)
+        formatButton = view.findViewById(R.id.button_format_address)
+        formatProgress = view.findViewById(R.id.progress_format)
         phonesContainer = view.findViewById(R.id.container_phones)
         tagGroup = view.findViewById(R.id.chip_group_tags)
         newTagInput = view.findViewById(R.id.input_new_tag)
@@ -69,7 +74,7 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
             restoreDynamicFields(savedInstanceState)
         }
 
-        view.findViewById<MaterialButton>(R.id.button_format_address).setOnClickListener { formatAddress() }
+        formatButton.setOnClickListener { formatAddress() }
         view.findViewById<MaterialButton>(R.id.button_add_phone).setOnClickListener { addPhoneField("") }
         view.findViewById<MaterialButton>(R.id.button_add_tag).setOnClickListener { addNewTag() }
         saveButton.setOnClickListener { save() }
@@ -148,21 +153,37 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
         newTagInput.text = null
     }
 
-    /** Prototype version: tidies spacing and capitalisation. Geocoder formatting comes later. */
+    /**
+     * Looks the address up with the Geocoder and replaces it with the full, formatted address.
+     * The coordinates are kept in the ViewModel for Save. If the address is not found the
+     * user can still save it as typed.
+     */
     private fun formatAddress() {
-        val raw = addressInput.text?.toString().orEmpty()
-        if (raw.isBlank()) {
+        val typed = addressInput.text?.toString()?.trim().orEmpty()
+        if (typed.isEmpty()) {
             addressLayout.error = getString(R.string.error_address_required)
             return
         }
-        val formatted = raw.trim()
-            .split(Regex("\\s+"))
-            .joinToString(" ") { word ->
-                if (word == word.uppercase()) word else word.replaceFirstChar { it.titlecase() }
-            }
-        addressInput.setText(formatted)
+        if (!formatButton.isEnabled) return // a lookup is already running
         addressLayout.error = null
-        Toast.makeText(requireContext(), R.string.address_formatted, Toast.LENGTH_SHORT).show()
+        showFormatting(true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = viewModel.formatAddress(typed)
+            showFormatting(false)
+            // The user changed the address while we were waiting: keep what they typed
+            if (addressInput.text?.toString()?.trim() != typed) return@launch
+            if (result != null) {
+                addressInput.setText(result.formattedAddress)
+                Toast.makeText(requireContext(), R.string.address_formatted, Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(requireContext(), R.string.address_not_found, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun showFormatting(formatting: Boolean) {
+        formatButton.isEnabled = !formatting
+        formatProgress.visibility = if (formatting) View.VISIBLE else View.INVISIBLE
     }
 
     private fun save() {

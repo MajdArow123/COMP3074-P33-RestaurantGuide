@@ -4,34 +4,28 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Placeholder map; replaced by Google MapView in the Functional Prototype -->
-    <ImageView
+    <!-- Google Map, added as a child fragment (it handles its own lifecycle) -->
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/map_fragment"
+        android:name="com.google.android.gms.maps.SupportMapFragment"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@string/title_map"
-        android:scaleType="centerCrop"
-        android:src="@drawable/map_placeholder" />
+        android:layout_height="match_parent" />
 
-    <ImageView
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:layout_gravity="center"
-        android:layout_marginBottom="28dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_place"
-        app:tint="@color/red_600" />
-
+    <!-- Shown only while the restaurant's address has no coordinates -->
     <TextView
+        android:id="@+id/text_map_note"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_margin="12dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
         android:layout_marginEnd="80dp"
         android:background="@drawable/bg_label"
         android:paddingHorizontal="10dp"
         android:paddingVertical="6dp"
-        android:text="@string/map_placeholder_note"
-        android:textAppearance="?attr/textAppearanceLabelMedium" />
+        android:text="@string/location_not_available"
+        android:textAppearance="?attr/textAppearanceLabelMedium"
+        android:visibility="gone" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_my_location"
@@ -46,6 +40,7 @@
         app:tint="?attr/colorPrimary" />
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_info"
         style="@style/Widget.Material3.CardView.Elevated"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -75,6 +70,7 @@
                 android:textColor="@color/text_secondary" />
 
             <TextView
+                android:id="@+id/text_distance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

@@ -87,32 +87,49 @@
             android:layout_marginTop="4dp"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
-        <!-- Map preview (placeholder until Google Maps is added) -->
+        <!-- Map preview: small Google Map, or a placeholder while the address has no coordinates -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/map_preview"
             style="@style/Widget.Material3.CardView.Outlined"
             android:layout_width="match_parent"
             android:layout_height="180dp"
             android:layout_marginTop="16dp"
-            android:clickable="true"
-            android:focusable="true"
             app:cardCornerRadius="16dp">
 
-            <ImageView
+            <!-- Lite mode draws a still picture of the map, which suits a scrolling screen.
+                 Invisible (not gone) until shown, so it already has its size when it draws. -->
+            <com.google.android.gms.maps.MapView
+                android:id="@+id/map_view"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/full_map"
-                android:scaleType="centerCrop"
-                android:src="@drawable/map_placeholder" />
+                android:visibility="invisible"
+                app:liteMode="true" />
 
-            <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_gravity="center"
-                android:layout_marginBottom="20dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_place"
-                app:tint="@color/red_600" />
+            <FrameLayout
+                android:id="@+id/layout_map_placeholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/full_map"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/map_placeholder" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_margin="16dp"
+                    android:background="@drawable/bg_label"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/location_not_available"
+                    android:textAppearance="?attr/textAppearanceLabelMedium" />
+            </FrameLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -124,6 +141,16 @@
                 android:paddingVertical="4dp"
                 android:text="@string/tap_for_full_map"
                 android:textAppearance="?attr/textAppearanceLabelMedium" />
+
+            <!-- On top of everything: takes every tap on the card and opens our full map.
+                 Without it the lite map takes the tap itself (and does nothing if the map
+                 could not load, for example without an API key). -->
+            <View
+                android:id="@+id/map_tap_target"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackground"
+                android:contentDescription="@string/tap_for_full_map" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Actions -->

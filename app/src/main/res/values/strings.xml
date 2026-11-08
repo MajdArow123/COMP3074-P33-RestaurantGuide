@@ -57,13 +57,18 @@
     <string name="restaurant_saved">Restaurant saved</string>
     <string name="error_save_failed">Could not save the restaurant. Please try again.</string>
     <string name="address_formatted">Address formatted</string>
+    <string name="address_not_found">Address not found — you can still save it</string>
 
     <!-- Map -->
-    <string name="map_placeholder_note">Map preview — Google Maps is added in the Functional Prototype</string>
-    <string name="distance_placeholder">Distance: shown when location is on</string>
+    <string name="location_not_available">Location not available — edit the address and tap Format</string>
+    <string name="distance_placeholder">Distance: tap the location button</string>
+    <string name="distance_unavailable">Distance: not available</string>
+    <string name="distance_m">Distance: %d m</string>
+    <string name="distance_km">Distance: %.1f km</string>
     <string name="get_directions">Get Directions</string>
     <string name="my_location">My location</string>
-    <string name="location_coming_soon">Current location will be available in the next milestone</string>
+    <string name="location_permission_needed">Location permission is needed to show your position</string>
+    <string name="turn_on_location">Turn on location in settings</string>
 
     <!-- Share -->
     <string name="share_subject">Restaurant recommendation: %1$s</string>
