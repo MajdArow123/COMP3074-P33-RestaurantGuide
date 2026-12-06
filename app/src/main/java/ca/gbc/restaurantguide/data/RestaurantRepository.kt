@@ -1,5 +1,6 @@
 package ca.gbc.restaurantguide.data
 
+import android.content.Context
 import androidx.room.withTransaction
 import ca.gbc.restaurantguide.data.db.AppDatabase
 import ca.gbc.restaurantguide.data.db.PhoneEntity
@@ -8,6 +9,7 @@ import ca.gbc.restaurantguide.data.db.RestaurantTagCrossRef
 import ca.gbc.restaurantguide.data.db.TagEntity
 import ca.gbc.restaurantguide.data.db.toModel
 import ca.gbc.restaurantguide.model.Restaurant
+import ca.gbc.restaurantguide.util.GeocodingHelper
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -95,6 +97,23 @@ class RestaurantRepository(private val db: AppDatabase) {
     /** Phones and tag links are removed automatically (CASCADE foreign keys). */
     suspend fun delete(id: Long) = withContext(NonCancellable) {
         restaurantDao.deleteById(id)
+    }
+
+    /**
+     * Finds the map position of every restaurant that has none yet (the sample restaurants
+     * after the first install, or one saved while the Geocoder could not find its address)
+     * and saves it. Only latitude/longitude change: the address text stays as it was typed.
+     * A restaurant the Geocoder cannot find is skipped and tried again on the next app start.
+     */
+    suspend fun fillMissingPositions(context: Context) {
+        for (restaurant in restaurantDao.getWithoutPosition()) {
+            val result = GeocodingHelper.geocode(context, restaurant.address) ?: continue
+            withContext(NonCancellable) {
+                restaurantDao.updatePosition(
+                    restaurant.id, restaurant.address, result.latitude, result.longitude
+                )
+            }
+        }
     }
 
     /** Returns the id of the tag with this name (any case), creating it if needed. */

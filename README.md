@@ -1,31 +1,38 @@
-# Restaurant Guide — Functional Prototype v0.2 (COMP3074, Group P 33)
+# Restaurant Guide (COMP3074, Group P 33)
 
-Android app (Kotlin, XML Views, Navigation Component). Package `ca.gbc.restaurantguide`, minSdk 26.
+A personal restaurant guide for Android: save the restaurants you like with their address, phone
+numbers, tags, rating and a description, find them on a map, get directions and share them with
+friends. Everything is stored on the phone, so it works without an account.
 
-## What works in this milestone (Functional Prototype)
+Kotlin, XML layouts, single activity + Navigation Component, Room, Google Maps SDK.
+Package `ca.gbc.restaurantguide`, minSdk 26, version 1.0.
 
-| Screen | What works |
+Team: Majd Arow, Sami Al-Sadi, Amran Hawaga.
+
+## Features
+
+| Screen | What it does |
 |---|---|
-| Splash | Logo and name, opens the list after ~2 s |
-| Restaurant List (Home) | Restaurants from the Room database; **search by name or tag**, **filter by tag chip**; **Sort menu** (Name A–Z / Rating high → low / Newest); **swipe a card to delete with Undo**; cards show a ★ rating chip and the first phone; empty states ("No restaurants yet — tap + to add one" vs "No restaurants match your search") |
-| Restaurant Details | Editable rating (saved), tappable phones (dialer), **Google Map preview** with marker, Directions, full map; **Share → Email** (subject + all details + Google Maps link), More apps… (share sheet), Facebook, X; Edit; Delete with confirmation |
-| Add / Edit Restaurant | Name, address + **Format (Geocoder)**, multiple phones (**✕ removes a phone field**), tags (pick or create), rating, description, validation; **"Discard changes?"** when leaving with unsaved edits |
-| Full-Screen Map | Google Map with marker, **my location + distance**, Get Directions |
-| About | Version 0.2 · Functional Prototype, team, course |
+| Splash | Logo and app name, then opens the list after about 2 seconds |
+| Restaurant List (home) | All saved restaurants as cards (name, ★ rating, tags, address, first phone); **search by name or tag**; **filter by tag chip** (works together with search); **Sort** menu: Name (A–Z), Rating (high → low), Newest; **swipe a card to delete, with Undo**; separate empty messages for an empty list and for a search with no results; **+** adds a restaurant |
+| Restaurant Details | Name, **rating stars you can change right here**, tags, address, every phone number (**tap to call**), description, **small Google Map with a marker**; Directions, full map, **Share** (Email, More apps…, Facebook, X); Edit; Delete with confirmation |
+| Add / Edit Restaurant | Name, address with **Format** (Geocoder: tidy address + map position), **several phone numbers** (add more, ✕ removes one), **tags: pick existing or create new**, rating, description; checks required fields and phone numbers; asks **"Discard changes?"** before leaving with unsaved edits |
+| Full-Screen Map | Google Map with the restaurant's marker and zoom buttons; **my-location button**: asks for location permission, shows your position and the **distance** to the restaurant; if the permission was denied for good, offers a shortcut to the app's Settings page; **Get Directions** from where you are (Google Maps) |
+| About | App name, version, description, team and course |
 
-Data is stored in a Room database (`data/db/`, file `restaurant_guide.db`) and survives app restarts.
-The sample restaurants are written once, on first install.
-
-Maps use the Google Maps SDK (small map on Details, full-screen map with the user's location and
-distance). The **Format** button uses Android's Geocoder to tidy the address and find its map
-position. The sample restaurants have no position yet: open one, tap **Edit › Format › Save**.
+Data is kept in a Room database (`restaurant_guide.db`) and is still there after closing and
+reopening the app. Five real Toronto restaurants are added on the first start. Restaurants without
+a map position (such as these five) are placed on the map automatically in the background when
+the app starts; this needs an internet connection and is tried again on the next start if it fails.
 
 ## Run it
 
 1. Android Studio → **File › Open** → select this `RestaurantGuide` folder.
 2. Add your Google Maps API key (see below). Without it the app still runs, but the maps are blank.
 3. Wait for Gradle sync (accept any SDK download prompts).
-4. Run on a Pixel emulator with Google Play (API 26 or newer).
+4. Run on a Pixel emulator **with Google Play** (API 26 or newer), or on a phone.
+5. To try the distance on the emulator: **⋮ › Location**, pick a point in Toronto, then tap the
+   my-location button on the full map.
 
 ## Google Maps API key
 
@@ -55,66 +62,36 @@ The Format button (Geocoder) and the current location do not need this key.
 
 ```
 app/src/main/java/ca/gbc/restaurantguide/
-  MainActivity.kt                 toolbar + NavHostFragment
-  model/Restaurant.kt             data class
-  data/RestaurantRepository.kt    sample data, search, save, delete
-  util/RestaurantIntents.kt       dial, directions, email, share sheet, Facebook / X
-  util/GeocodingHelper.kt         address → formatted address + latitude/longitude
-  ui/splash, ui/list, ui/details, ui/edit, ui/map, ui/about
-app/src/main/res/navigation/nav_graph.xml   all screens and actions
+  MainActivity.kt                    toolbar + NavHostFragment (single activity)
+  RestaurantGuideApp.kt              Application: shared repository, finds missing map positions at start
+  model/Restaurant.kt                restaurant as the screens see it
+  data/
+    RestaurantRepository.kt          the only way the screens read and write data
+    SampleRestaurants.kt             the five restaurants added on the first start
+    db/
+      AppDatabase.kt                 Room database + first-start sample data
+      Entities.kt                    tables: restaurants, phones, tags, restaurant_tags
+      RestaurantWithDetails.kt       a restaurant with its phones and tags
+      RestaurantDao.kt               restaurant queries (search, save, delete, rating, map position)
+      PhoneDao.kt, TagDao.kt         phone and tag queries
+  ui/
+    splash/SplashFragment.kt
+    list/                            RestaurantListFragment, RestaurantListViewModel, RestaurantAdapter, SortOrder
+    details/                         RestaurantDetailsFragment, RestaurantDetailsViewModel
+    edit/                            AddEditRestaurantFragment, AddEditViewModel
+    map/                             FullMapFragment, FullMapViewModel
+    about/AboutFragment.kt
+  util/
+    GeocodingHelper.kt               address → formatted address + latitude/longitude
+    RestaurantIntents.kt             dial, directions, email, share sheet, Facebook / X, Settings
+    MapUtils.kt                      restaurant position for Google Maps, default zoom
+    SafeNavigation.kt                navigateSafely(): ignores a second fast tap
+    NavArgs.kt                       navigation argument names
+
+app/src/main/res/
+  layout/                            one layout per screen, list card, phone rows
+  layout-land/fragment_full_map.xml  full map in landscape (info card on the side)
+  navigation/nav_graph.xml           all screens and the actions between them
+  menu/                              list menu (Sort, About) and details menu (Edit, Delete)
+  values/                            strings, colours, theme and shared styles
 ```
-
-## Submission checklist
-
-- [ ] Repo link (instructor `ppawluk` added as collaborator)
-- [ ] Commits from all three members
-- [ ] Video: design + purpose of the app (see script below)
-- [ ] aud.pdf (AI Usage Declaration) attached
-
-## Functional Prototype testing checklist (Amran)
-
-- [ ] List: sort by Name, Rating and Newest; the choice stays after rotating
-- [ ] List: swipe a card to delete, then Undo brings it back with its phones, tags and rating
-- [ ] List: "No restaurants yet" when everything is deleted; "No restaurants match your search" for a search with no results
-- [ ] List: cards show the ★ rating chip and the first phone number
-- [ ] Details: Share → Email opens the email app with subject, details and a Google Maps link
-- [ ] Details: Share → More apps…, Facebook and X (web page opens if the app is not installed)
-- [ ] Add / Edit: ✕ removes an extra phone field (the last one is only cleared)
-- [ ] Add / Edit: Back or the toolbar arrow with unsaved changes asks "Discard changes?"; without changes it just closes
-- [ ] Rotate every screen: no crash, nothing lost in the Add / Edit form
-- [ ] Fast double taps on buttons: no crash
-- [ ] Uninstall and reinstall: the sample restaurants appear once
-- [ ] About shows Version 0.2 · Functional Prototype
-
-## UI Prototype testing checklist (Amran)
-
-Tested on a Pixel 8 emulator (API 35) on Oct 10, 2026.
-
-- [x] Splash opens the list after ~2 s (also after pressing Home during the splash and coming back)
-- [x] List: search by name and by tag, tag chip filter, empty message when nothing matches
-- [x] List: fast double tap on a card and on + does not crash
-- [x] Details: change rating, tap phone (dialer), Directions, Map, Share
-- [x] Details: Edit and Delete (Cancel and Delete)
-- [x] Add: Save with empty fields shows "Name is required" / "Address is required"
-- [x] Add: invalid phone (letters) shows an error; valid restaurant saves and appears in the list once
-- [x] Add / Edit: rotate the screen with two phone numbers and a new tag, nothing is lost
-- [x] Map: placeholder, my-location message, Get Directions
-- [x] About: team and course info
-
-### Bugs found and fixed during testing
-
-| Screen | Problem | Fix |
-|---|---|---|
-| List, Details | Fast double tap on a card, +, About, Edit or Map crashed with "Navigation action cannot be found from the current destination" | `util/SafeNavigation.kt` (`navigateSafely`) only navigates from the screen that owns the action |
-| Splash | Leaving the app during the splash left it stuck on the splash screen | Timer runs only while the splash is visible (`repeatOnLifecycle`) |
-| Add / Edit | After rotating, every phone field showed the same number, and extra phone rows and new tags were lost | Phone rows and tag chips are saved and restored in `onSaveInstanceState` |
-| Add / Edit | Double tap on Save added the same restaurant twice | Second tap is ignored once the screen has closed |
-| Details | Double tap on Delete opened two dialogs; the second one crashed after the screen closed | Only one delete dialog at a time, closed with the screen |
-| List | Selected tag chip was lost on rotation | Selected tag saved in `onSaveInstanceState` |
-
-## Video script (~3–4 min, everyone speaks)
-
-1. **Purpose (Mjd):** who the app is for, the problem it solves.
-2. **Design (Sami):** colour/theme, single-activity + Navigation Component, show `nav_graph.xml`.
-3. **Demo (Amran):** Splash → List → search "sushi" → tap a tag chip → open a restaurant → change rating → tap phone → Map → back → Edit → Save → Add new restaurant with validation errors, then save → Delete → About.
-4. **Next steps (Mjd):** Room database, Google Maps, real location, email sharing polish.

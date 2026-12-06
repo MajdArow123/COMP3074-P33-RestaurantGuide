@@ -46,7 +46,10 @@ class FullMapFragment : Fragment(R.layout.fragment_full_map) {
 
     /** Null until the map is ready, and again once the screen has no view. */
     private var googleMap: GoogleMap? = null
-    /** The camera is pointed at the restaurant once; after that the user moves it freely. */
+    /**
+     * The camera is pointed at the restaurant once; after that the user moves it freely.
+     * Stays false while there is nothing to point at (the position may still be on its way).
+     */
     private var cameraPlaced = false
     /** Cancels location requests that are still running when the screen closes. */
     private var locationCancellation: CancellationTokenSource? = null
@@ -58,7 +61,14 @@ class FullMapFragment : Fragment(R.layout.fragment_full_map) {
     /** Asks for precise or approximate location; either one is enough to show a distance. */
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
-            if (results.values.any { it }) showMyLocation() else showMessage(R.string.location_permission_needed)
+            when {
+                results.values.any { it } -> showMyLocation()
+                // Denied for good (second "Don't allow"): Android no longer asks, so the only
+                // way to allow it is the app's page in Settings
+                LOCATION_PERMISSIONS.none { shouldShowRequestPermissionRationale(it) } ->
+                    showPermissionBlockedMessage()
+                else -> showMessage(R.string.location_permission_needed)
+            }
         }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -121,17 +131,17 @@ class FullMapFragment : Fragment(R.layout.fragment_full_map) {
                 MarkerOptions().position(position).title(restaurant.name).snippet(restaurant.address)
             )
         }
-        if (!cameraPlaced) {
-            cameraPlaced = true
-            moveCamera(map)
-        }
+        if (!cameraPlaced) cameraPlaced = moveCamera(map)
     }
 
-    /** Shows the restaurant, or the restaurant and the user together once the user is located. */
-    private fun moveCamera(map: GoogleMap) {
+    /**
+     * Shows the restaurant, or the restaurant and the user together once the user is located.
+     * Returns false if there is no position to show yet.
+     */
+    private fun moveCamera(map: GoogleMap): Boolean {
         val restaurant = current?.toLatLng()
         val me = viewModel.myLocation
-        val center = restaurant ?: me ?: return
+        val center = restaurant ?: me ?: return false
         try {
             if (restaurant != null && me != null) {
                 val bounds = LatLngBounds.builder().include(restaurant).include(me).build()
@@ -144,6 +154,7 @@ class FullMapFragment : Fragment(R.layout.fragment_full_map) {
             // The map is not laid out yet, or is too small for the padding (small phone in landscape)
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(center, RESTAURANT_ZOOM))
         }
+        return true
     }
 
     /** Shows the blue dot, finds the current position, then the distance to the restaurant. */
@@ -228,6 +239,15 @@ class FullMapFragment : Fragment(R.layout.fragment_full_map) {
 
     private fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+
+    /** Like [showMessage], with a button that opens this app's page in Settings. */
+    private fun showPermissionBlockedMessage() {
+        val root = view ?: return
+        Snackbar.make(root, R.string.location_permission_blocked, Snackbar.LENGTH_LONG)
+            .setAnchorView(infoCard)
+            .setAction(R.string.settings) { context?.let { RestaurantIntents.appSettings(it) } }
+            .show()
+    }
 
     /** Snackbar shown just above the bottom card. */
     private fun showMessage(@StringRes message: Int) {

@@ -23,7 +23,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_restaurant"
-                app:tint="@color/white" />
+                app:tint="?attr/colorOnPrimary" />
         </FrameLayout>
 
         <TextView

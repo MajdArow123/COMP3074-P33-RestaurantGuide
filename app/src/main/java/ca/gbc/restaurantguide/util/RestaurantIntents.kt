@@ -4,12 +4,13 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import ca.gbc.restaurantguide.R
 import ca.gbc.restaurantguide.model.Restaurant
 import java.util.Locale
 
-/** Actions handled by other apps: phone dialer, Google Maps directions, email and sharing. */
+/** Actions handled by other apps: phone dialer, Google Maps directions, email, sharing, Settings. */
 object RestaurantIntents {
 
     fun dial(context: Context, phone: String) {
@@ -141,6 +142,15 @@ object RestaurantIntents {
         } catch (e: ActivityNotFoundException) {
             startSafely(context, Intent(Intent.ACTION_VIEW, Uri.parse(webFallback)))
         }
+    }
+
+    /** This app's page in the system Settings (where a permission denied for good can be allowed). */
+    fun appSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null)
+        )
+        startSafely(context, intent)
     }
 
     private fun startSafely(context: Context, intent: Intent) {

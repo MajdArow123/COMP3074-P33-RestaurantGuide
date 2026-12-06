@@ -28,7 +28,7 @@
         android:layout_marginTop="24dp"
         android:text="@string/app_name"
         android:textAppearance="?attr/textAppearanceHeadlineMedium"
-        android:textColor="@color/white"
+        android:textColor="?attr/colorOnPrimary"
         android:textStyle="bold" />
 
     <TextView
@@ -38,13 +38,13 @@
         android:gravity="center"
         android:text="@string/tagline"
         android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="@color/green_100" />
+        android:textColor="?attr/colorPrimaryContainer" />
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="40dp"
         android:indeterminate="true"
-        app:indicatorColor="@color/white"
+        app:indicatorColor="?attr/colorOnPrimary"
         app:indicatorSize="32dp" />
 </LinearLayout>

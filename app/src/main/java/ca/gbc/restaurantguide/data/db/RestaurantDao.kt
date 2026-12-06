@@ -67,4 +67,20 @@ interface RestaurantDao {
 
     @Query("UPDATE restaurants SET rating = :rating WHERE id = :id")
     suspend fun updateRating(id: Long, rating: Float)
+
+    /** Restaurants whose address has not been placed on the map yet. */
+    @Query("SELECT * FROM restaurants WHERE latitude IS NULL OR longitude IS NULL")
+    suspend fun getWithoutPosition(): List<RestaurantEntity>
+
+    /**
+     * Saves a map position, but only while the address is still the one that was looked up
+     * (if the user edited it in the meantime, nothing changes and 0 is returned).
+     */
+    @Query(
+        """
+        UPDATE restaurants SET latitude = :latitude, longitude = :longitude
+        WHERE id = :id AND address = :address
+        """
+    )
+    suspend fun updatePosition(id: Long, address: String, latitude: Double, longitude: Double): Int
 }

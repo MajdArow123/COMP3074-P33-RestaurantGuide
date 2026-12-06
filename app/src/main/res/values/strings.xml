@@ -74,6 +74,8 @@
     <string name="my_location">My location</string>
     <string name="location_permission_needed">Location permission is needed to show your position</string>
     <string name="turn_on_location">Turn on location in settings</string>
+    <string name="location_permission_blocked">Location is not allowed for this app. Allow it in Settings to see your position</string>
+    <string name="settings">Settings</string>
 
     <!-- Share -->
     <string name="share_subject">Restaurant recommendation: %1$s</string>
@@ -91,7 +93,7 @@
     <string name="no_app_found">No app found to complete this action</string>
 
     <!-- About -->
-    <string name="version">Version 0.2 · Functional Prototype</string>
+    <string name="version">Version 1.0</string>
     <string name="about_description">Restaurant Guide lets you save the restaurants you like, rate them, tag them, find them on a map, get directions and share them with friends.</string>
     <string name="team_title">Team · Group P 33</string>
     <string name="team_member_1">Majd Arow</string>

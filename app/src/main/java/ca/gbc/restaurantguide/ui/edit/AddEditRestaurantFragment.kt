@@ -320,6 +320,9 @@ class AddEditRestaurantFragment : Fragment(R.layout.fragment_add_edit_restaurant
                 tags = tags,
                 rating = ratingBar.rating
             )
+            // The database write cannot be cancelled, so this code still runs if the screen
+            // closed meanwhile (for example a rotation): then there is nothing left to update
+            if (view == null) return@launch
             if (saved) {
                 Toast.makeText(requireContext(), R.string.restaurant_saved, Toast.LENGTH_SHORT).show()
                 if (navController.currentDestination?.id == R.id.addEditRestaurantFragment) {

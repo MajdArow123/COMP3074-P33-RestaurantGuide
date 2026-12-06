@@ -40,6 +40,12 @@ class AddEditViewModel(
      */
     var initialSnapshot: String? = null
 
+    /**
+     * Id of a new restaurant once it has been saved. If the screen was rotated during the save,
+     * the form is still open; a second Save then updates that row instead of adding a copy.
+     */
+    private var savedId: Long? = null
+
     /** The last address found with the Format button, with its map position. */
     private var formatResult: GeocodeResult? = null
 
@@ -76,7 +82,7 @@ class AddEditViewModel(
             val base = original ?: if (isEditing) repository.getById(restaurantId) else null
             val location = findLocation(address, base)
             val restaurant = Restaurant(
-                id = if (isEditing) restaurantId else 0L,
+                id = if (isEditing) restaurantId else savedId ?: 0L,
                 name = name,
                 address = address,
                 phones = phones,
@@ -87,7 +93,7 @@ class AddEditViewModel(
                 longitude = location?.longitude,
                 createdAt = base?.createdAt ?: 0L
             )
-            repository.save(restaurant)
+            savedId = repository.save(restaurant)
             true
         } catch (e: CancellationException) {
             throw e // the screen closed: not a failure

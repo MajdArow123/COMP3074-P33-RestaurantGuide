@@ -12,7 +12,7 @@ data class RestaurantEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val name: String,
     val address: String,
-    /** Filled in by the Geocoder (next phase); null when the address could not be located. */
+    /** Filled in by the Geocoder; null while the address has not been located. */
     val latitude: Double? = null,
     val longitude: Double? = null,
     val description: String = "",

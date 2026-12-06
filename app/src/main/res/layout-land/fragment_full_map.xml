@@ -35,7 +35,7 @@
         android:layout_margin="12dp"
         android:contentDescription="@string/my_location"
         android:src="@drawable/ic_my_location"
-        app:backgroundTint="@color/white"
+        app:backgroundTint="?attr/colorSurface"
         app:fabSize="mini"
         app:tint="?attr/colorPrimary" />
 
@@ -61,6 +61,8 @@
                 android:id="@+id/text_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
                 android:textAppearance="?attr/textAppearanceTitleMedium"
                 android:textStyle="bold" />
 
@@ -69,6 +71,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="2"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="@color/text_secondary" />
 
