@@ -95,3 +95,24 @@ app/src/main/res/
   menu/                              list menu (Sort, About) and details menu (Edit, Delete)
   values/                            strings, colours, theme and shared styles
 ```
+
+## Tested on
+
+- **Tester:** Amran Hawaga
+- **Device:** Pixel 8 emulator (Android Studio), **API 35** (Android 15, Google Play image)
+- **Date:** December 6, 2026
+- **Version:** 1.0
+
+| Area | What was tested | Result |
+|---|---|---|
+| List | Search by name (`sushi`), search with no match (`zzz`, empty message), clear search; tag chip filter (Japanese) | Pass |
+| List | Sort: Name (A–Z), Rating (high → low), Newest | Pass |
+| List | Swipe a card to delete, **Undo** brings it back | Pass |
+| Add | Save with empty fields shows errors; new restaurant with name, address and phone saves and appears in the list | Pass |
+| Edit | Add a tag, add a phone row, change rating, **Format** address; back with unsaved changes asks **"Discard changes?"** | Pass |
+| Details | Change rating (list updates), Edit, Delete → Cancel keeps the restaurant | Pass |
+| Share › Email | Gmail opens with subject and body filled in (name, rating, address, phone, tags, description, Google Maps link with coordinates) | Pass |
+| Full map | Location denied twice → **Settings** shortcut opens the app's settings; location allowed → distance shown | Pass |
+| Rotation | Add screen keeps typed text after rotating and back | Pass |
+| Double taps | Fast double tap on a card, Edit and Delete opens only one screen / dialog, no crash | Pass |
+| About | Version 1.0, team and course shown | Pass |
