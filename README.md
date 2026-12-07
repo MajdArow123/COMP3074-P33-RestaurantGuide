@@ -116,3 +116,5 @@ app/src/main/res/
 | Rotation | Add screen keeps typed text after rotating and back | Pass |
 | Double taps | Fast double tap on a card, Edit and Delete opens only one screen / dialog, no crash | Pass |
 | About | Version 1.0, team and course shown | Pass |
+
+Tested on: Medium Phone emulator, API 30, Dec 6 2026 (Sami): Format button, Details map, full-screen map, Share.
